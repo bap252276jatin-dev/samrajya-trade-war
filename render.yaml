@@ -1,0 +1,11 @@
+services:
+  - type: web
+    name: samrajya
+    runtime: node
+    buildCommand: npm install
+    startCommand: npm start
+    envVars:
+      - key: ADMIN_PIN
+        value: change-me
+      - key: DATABASE_URL   # optional: paste a Render Postgres URL to survive restarts
+        sync: false
