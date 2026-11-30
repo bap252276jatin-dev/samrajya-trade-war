@@ -1,24 +1,15 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Samrajya · Trade & War</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Rozha+One&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/style.css">
-</head>
-<body>
-<div id="shell">
-  <header class="topbar"><a class="brand" href="#/" aria-label="Samrajya home"><span class="brand-mark">✺</span><span><strong>SAMRAJYA</strong><small>RISE OF EMPIRES</small></span></a>
-    <nav aria-label="Main navigation"><a href="#/" data-nav="home">Overview</a><a href="#/market" data-nav="market">The Bazaar</a><a href="#/court" data-nav="court">Your Court</a><a href="#/standings" data-nav="standings">Standings</a><a href="#/guide" data-nav="guide">Game Guide</a></nav>
-    <div class="header-right"><span class="live-status"><i></i><span id="header-status">AWAITING START</span></span><button class="login-button" id="account-button">Team login <span>↗</span></button></div>
-  </header>
-  <div class="mobile-nav"><a href="#/">Overview</a><a href="#/market">Bazaar</a><a href="#/court">Court</a><a href="#/standings">Standings</a><a href="#/guide">Guide</a></div>
-  <div class="roundbar" role="region" aria-label="Current round status"><div><span class="round-label">THE CURRENT CHAPTER</span><span class="round-name" id="round">Connecting…</span></div><div class="round-meta"><span id="market-status">● Market closed</span><span class="round-divider"></span><span id="timer">-- : --</span></div></div>
-  <main id="app"><div class="loading">Entering the empire…</div></main>
-  <footer><div><span class="footer-mark">✺</span><strong>SAMRAJYA</strong><span> · TRADE & WAR</span></div><div>Built for bold moves and bigger alliances.</div><div><a href="#/display">Public display ↗</a><a href="#/admin">Admin ↗</a></div></footer>
-</div>
-<dialog id="login-dialog"><form id="login-form"><button class="close" type="button" aria-label="Close">×</button><div class="eyebrow">YOUR SEAT AT THE TABLE</div><h2>Enter your court.</h2><p>Sign in with the team name and private code given to your leader.</p><label for="login-name">Team name</label><input id="login-name" autocomplete="username" placeholder="e.g. Team 1" required><label for="login-code">Private code</label><input id="login-code" inputmode="numeric" autocomplete="off" placeholder="4-digit code" required><div id="login-error" class="error" role="alert"></div><button class="button primary wide" type="submit">Enter the game <span>↗</span></button></form></dialog>
-<script src="/game-ui.js"></script>
-<script src="/app.js"></script>
-</body></html>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Samrajya: Trade &amp; War · Udyamita</title>
+    <link rel="stylesheet" href="/style.css" />
+  </head>
+  <body>
+    <main id="app" aria-live="off"></main>
+    <div id="toast" role="status"></div>
+    <script src="/game-ui.js"></script>
+    <script src="/app.js"></script>
+  </body>
+</html>

@@ -1,62 +1,41 @@
 <!-- coderabbit-ai-generated:v1 -->
 
-<!-- coderabbit-ai-generated-section:v1:587b8b0db9cf0f96bedc86a5b2eead193584c81f5cab90cb5673e4c9f0fa4c61 -->
+<!-- coderabbit-ai-generated-section:v1:6c11ded9f11fc4dd0f4061414009599d174f758c9d68435fbd4506c7698f1e71 -->
 
-<!-- coderabbit-ai-generated-section:v1:fb0d5ca0714a16c3015d02e0ab6eea61ec5d944ad4a7e0a9a5eb2ebd99cc3494 -->
+# Samrajya: Trade & War
 
-# Samrajya: Trade and War
+Samrajya is a live competition for twelve delegations. The team portal, organizer console and broadcast screen share a game engine, with separate views of its state.
 
-A prototype for the Samrajya competition. Team leaders can trade, submit sealed betrayal cards, solve private dossiers, take IMF funding, lend to teams and vote. Organizers can configure and operate these flows from Admin.
+## Start an event
 
-**This is not yet a complete or production-ready event platform.** War, the final summit and final scoring are not implemented. UN resolution effects, loan repayment and collection of negotiated team-loan interest, crisis cards, false-claim penalties, undo/override, exports, comprehensive settings and a durable append-only audit trail remain outstanding. Do not use it to run the full competition yet.
+Requires Node 18 or later. Run `npm ci`, configure a private `ADMIN_PIN` and a stable random `SESSION_SECRET` in the server environment, then run `npm start`. The default address is http://localhost:3000. The first start creates twelve teams with random four-digit codes. Open `/#/admin`, sign in, and use **Team editor → Reveal access codes** to distribute the codes privately. Assign countries and set opening portfolios there. Replacing a code, logging out, signing in on another device, or resetting the event invalidates the old team token. Refreshing the page preserves it.
 
-## Local setup
+| Route | Audience and contents |
+| --- | --- |
+| `/` | Signed-out visitors see only the login portal. Signed-in players see their country, and active allies when applicable. |
+| `/#/admin` | PIN-protected operator controls. **Standings / Screen** compares all twelve teams by composite score or net worth. Its projector toggle hides the console navigation. |
+| `/#/display` | Standby before sign-in. A signed-in device can show news and commodity prices. This route never shows standings. |
 
-Requires Node 18+ and npm. Run:
+## Run a round
 
-```sh
-npm ci
-ADMIN_PIN=choose-a-private-pin npm start
-```
+- **Master control:** Select the chapter, round number, global phase and market status. Advance one round at a time; advancing charges interest, collects an IMF installment and applies the configured missed-payment penalty. Publish news, commodity price shocks, encrypted Shadow Files and UN resolutions here.
+- **Diplomacy and Bazaar:** Solo delegations trade from their own accounts. Treaty acceptance or an organizer override enables pooled trading, bids, transfers, bloc votes and joint conflict strength. Joint orders use the acting team's funds or goods first and credit that team with the purchase or sale proceeds. An approved betrayal transfers the configured share from allies, applies the diplomacy penalty, announces the event and dissolves the pact. Dissolution ends shared access and cancels the members' pending requests.
+- **Shadow Vault:** A team submits an offer at or above the asking price. Approval charges the team and unlocks its own copy of the intel and a single covert operation. **Round desk** separately operates the sealed cards, powers and private puzzle dossiers in chapters 3 and 4.
+- **Finance & UN:** Loan and grant applications follow the approval policy. The organizer can set interest, default penalties, grant amount cap, stability threshold and economy boost. A bloc ballot uses each member's vote once. On finalization a resolution passes when FOR exceeds AGAINST; abstentions do not count toward either side. Passing applies its stimulus, sanctions, trading embargo or arms freeze.
+- **War Room:** During War Phase, delegations choose one of four simulated actions. Each costs $20B. Combined military and tech scores determine the result; the game applies the selected action's costs and parameter changes and publishes a report.
+- **Approvals:** Review pending trades, bids, funding, Shadow File offers, betrayals and conflict actions. Amend applicable order fields before approval, reject a request, or enable automatic decisions by category.
+- **Final Summit:** Trading and new conflict stop. Teams can negotiate treaties, transfer resources to allies and repay debt. **Settle** uses available cash toward outstanding debt, cancels pending applications and locks the final standings. Unpaid balances remain liabilities. Composite scoring weights relative net worth at 50%, average parameters at 30% and the judge's score at 20%.
+- **Backup/reset:** Team editor can export a private JSON snapshot without team access codes. Reset requires both the admin PIN and the literal confirmation RESET. Export is for inspection and record keeping; use database or filesystem backups for restoration.
 
-<!-- coderabbit-ai-generated:v1 -->
+## Storage and deployment
 
-<!-- coderabbit-ai-generated-section:v1:469f4de641357eeb27b34c96699ba4405a59c3f71a7b416b07636703f28b5001 -->
+Without a database, state is saved in `data/state.json`; `DATA_DIR` overrides the directory. Set `DATABASE_URL` for PostgreSQL. The server uses the migration in `migrations/` and serializes changes to the stored game document. Older shared inventories are allocated to individual team portfolios when first opened by this version. Back up existing state before upgrading. The Render Blueprint configures the database, PIN and secret.
 
-Open http://localhost:3000. The footer links to the public display and admin panel. On first start, twelve teams and random four-digit codes are created; find their codes in the admin panel and distribute them privately. `npm run seed` can create the same demo state before startup and never overwrites existing state. Local state is saved in `data/state.json`. Set `DATA_DIR` to use a different local data directory. Set `DATABASE_URL` to use PostgreSQL instead; the server applies `migrations/001_game_state.sql` at startup and preserves the earlier prototype’s PostgreSQL state if present. PostgreSQL must be available before startup. Sessions live in memory and are lost on restart. The example `SESSION_SECRET` is reserved for future session support and is not currently used.
+Run one application instance: sessions, rate limits and live event notifications are held in memory. A server restart requires teams to sign in again. Preserve the vault encryption key across restarts: it is derived from `SESSION_SECRET` or, in local development without a secret, from the admin PIN. Protect storage and backups; the state contains private organizer and team data. The bundled Udyamita wordmark can be replaced by uploading the official artwork to `public/udyamita-logo.png`.
 
-<!-- /coderabbit-ai-generated:v1 -->
+## Verification
 
-## Market operation
-
-1. Run the auction in person. In Admin, assign a unique country, alliance, bid and profit share to each team. The prototype does not automate the auction or the last-country average rule.
-2. Before opening trading, each alliance must have three countries with different roles and shares totaling 100%. Team setup is locked while trading is open and after profit credit.
-3. Open the market. Team leaders sign in and place buy and sell orders in multiples of 100 units. Alliance pools start with the brief's specified assets and no cash.
-4. Push price shocks from Admin as needed. Closing the market stops new orders. Review the displayed pool profit preview, then select **Credit profits** once. Profit is split by the entered shares.
-
-Orders are serialized in the server process and, with PostgreSQL, use a row lock and transaction. Request IDs prevent duplicate submissions. Costs are stored in integer cents. These safeguards do not replace a full security, resilience or rules audit. The current state and audit history are stored as one JSON document, and the audit history can be changed with the database; it is not an append-only ledger.
-
-## Betrayal, Shadow Files and funding
-
-1. In Admin, select Round 3 and set its name and timer. Configure four Power House powers and edit the betrayal outcome table before selections. Open card and power submissions separately. An organizer can mark an early leak with a reason; that alliance is treated as all Betray. Close card submissions and reveal after all twelve have submitted. Resolve selected powers manually as triggered or failed; failed powers receive the configured compensation.
-2. Configure each team's Shadow Files dossier in Admin: five question/answer pairs, a target team, story, unique code, secret and hints. Mark story words with `[[double brackets]]`. Select Round 4 and open quiz, code, hint and leak actions. One incorrect quiz submission locks clearance; an organizer can reset it with a reason. The first three wrong code entries are free by default; hints, later mistakes and public leaks use the configured fees. Secrets are private until unlocked, and public only after a paid leak.
-3. Select Round 5 and open the relevant funding and voting actions. Betrayed honouring teams can claim one grant; loans and grants affect scores and nuclear eligibility. IMF interest can be charged once for each organizer-selected round. Team-loan interest is recorded but not collected; there is no repayment or settlement yet. Close voting before publishing its result; if there is a tie, select the organizer's draw. Resolution effects are not applied automatically.
-
-Round changes close the round action switches. Amounts for new funding use one decimal place in $B. Choices, answers and codes are withheld from public state before their reveal or leak.
-
-## Render deployment (prototype only)
-
-Create a Render Blueprint from this repository's `render.yaml`. It provisions a web service and PostgreSQL database and generates an admin PIN. Obtain the PIN from the service environment, keep it private, and replace it if exposed. Check the plan, database limits and backups before using the deployment. Without `DATABASE_URL`, local disk state is ephemeral on Render. The prototype is intended for a single web instance; multiple instances do not synchronize reads or sessions.
-
-## Checks
-
-`DURATION_MS=300000 node scripts/simulate.js` runs twelve synthetic teams for five minutes against isolated local file storage, checking concurrency, request idempotency, session invalidation, balances and the public leaderboard. Run `node scripts/test-rounds.js` for the focused synthetic betrayal, dossier, funding and vote checks. Neither script covers the unimplemented rounds.
-
-## Assumptions and limitations
-
-- Standings currently rank by net worth (treasury plus team loans lent at face value minus outstanding loans). Trading profit is added only when credited. Judges' scores and final weighted scoring are not implemented.
-- Prices are rounded to cents per unit and accepted order values to cents. Profit shares are rounded to cents.
-- This prototype keeps team codes in the state document, uses in-memory sessions and rate limits, and has not received the security hardening required for a live event.
+Run `node scripts/test-rounds.js` for role access, alliance, approval, vault, ballot, conflict, settlement and reset checks on temporary file storage. To exercise PostgreSQL, set `TEST_DATABASE_URL` to a **fresh disposable database** before running the same command. Run `DURATION_MS=300000 node scripts/simulate.js` for the five-minute market contention test with twelve synthetic teams.
 
 
 <!-- /coderabbit-ai-generated:v1 -->

@@ -1,42 +1,991 @@
-'use strict';
-const $ = s => document.querySelector(s);
-const esc = value => String(value ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const money = n => '$' + Number(n).toLocaleString('en-US',{minimumFractionDigits:1,maximumFractionDigits:1}) + 'B';
-const units = n => Number(n).toLocaleString('en-US');
-const dollars = n => '$' + Number(n).toLocaleString('en-US',{maximumFractionDigits:2});
-const rounds = [['Sovereign Auction','Claim your country'],['Alliances & Trade','Build your fortune'],['Betrayal','Honour the pact?'],['Shadow Files','Secrets have a price'],['Loans, Crisis & UN','A world in negotiation'],['War Room','Make your move'],['Final Summit','The final choice']];
-const icons = {'Gold':'✦','Silver':'◇','Oil':'◈','Semiconductor':'▦','Crypto':'₿','Food Basket':'❋','Cotton':'✿','Green Tech':'✧'};
-let state, token=localStorage.getItem('samrajya-token')||'', adminPin=sessionStorage.getItem('samrajya-pin')||'', side='buy', serverOffset=0, currentView='';
-async function api(url, data, admin=false) { const response=await fetch(url,{method:data?'POST':'GET',headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{}),...(admin?{'x-admin-pin':adminPin}:{})},body:data?JSON.stringify(data):undefined}); if(response.status>=500)throw new Error('Server unavailable');return response.json(); }
-async function refresh(render=true) { try {const next=await api('/api/state');state=next;serverOffset=state.now-Date.now();if(token&&!state.me){token='';localStorage.removeItem('samrajya-token');}header();if(render)paint();} catch {$('#round').textContent='Reconnecting…';} }
-function header(){if(!state)return;$('#round').textContent=state.round;$('#header-status').textContent=state.open?'MARKET LIVE':'AWAITING START';$('#market-status').textContent=state.open?'● Market open':'● Market closed';$('#market-status').style.color=state.open?'#72d9ab':'#c9a768';$('#account-button').innerHTML=state.me?`${esc(state.me.name)} <span>↗</span>`:'Team login <span>↗</span>';tick();}
-function tick(){if(!state)return;const secs=Math.max(0,Math.ceil((state.timerEnd-(Date.now()+serverOffset))/1000));$('#timer').textContent=state.timerEnd?`${String(Math.floor(secs/60)).padStart(2,'0')} : ${String(secs%60).padStart(2,'0')}`:'-- : --';}
-setInterval(tick,1000);
-function change(c){return `<span class="${c>=0?'up':'down'}">${c>=0?'▲ +':'▼ −'}${Math.abs(c*100).toFixed(1)}%</span>`;}
-function marketRows(limit=8){return state.prices.slice(0,limit).map(p=>`<div class="market-row"><span class="asset-icon">${icons[p.asset]}</span><span class="row-name"><strong>${esc(p.asset)}</strong><small>per unit</small></span><span class="value">${dollars(p.price)}<small>${change(p.change)}</small></span></div>`).join('');}
-function boardRows(limit=12){return state.board.slice(0,limit).map(t=>`<div class="board-row ${state.me?.id===t.id?'own':''}"><span class="rank r${t.rank}">${String(t.rank).padStart(2,'0')}</span><span class="asset-icon">${t.flag||'⚑'}</span><span class="row-name"><strong>${esc(t.country||t.name)}</strong><small>${esc(t.country?t.name:'Awaiting auction')}</small></span><span class="value">${money(t.net)}<small>${t.alliance?esc('Alliance '+t.alliance):'Treasury'}</small></span></div>`).join('');}
-function roundList(){return rounds.map(([name,subtitle],i)=>{const current=state.round.toLowerCase().includes(name.toLowerCase().split(' ')[0]);return `<li><span class="round-number ${current?'current':''}">${String(i+1).padStart(2,'0')}</span><span><strong>${name}</strong><small>${current?'Current chapter':subtitle}</small></span></li>`;}).join('');}
-function title(kicker,name,description){return `<div class="page-title"><div class="eyebrow">${kicker}</div><h1>${name}</h1><p>${description}</p></div>`;}
-function dashboard(){return `<section class="hero"><div class="hero-copy"><div class="eyebrow"><span class="line"></span> THE GAME OF POWER & POSSIBILITY</div><h1>Fortune favours<br>the <em>bold.</em></h1><p>Build alliances. Make your moves. Shape the fate of nations in a game where every decision changes the world.</p><div class="hero-actions"><button class="button primary" id="hero-login">${state.me?'Enter your court':'Enter the game'} <span>↗</span></button><a class="text-link" href="#/guide">Discover the game <span>↗</span></a></div></div><div class="art" aria-hidden="true"><span class="art-star star-one">✦</span><span class="art-star star-two">✧</span><span class="art-star star-three">✦</span><div class="arch-art"><div class="sun"></div><div class="horizon"></div><div class="palace"></div></div><span class="hero-index">SAMRAJYA / 01</span></div></section>
-<div class="section-heading"><div><div class="eyebrow">THE WORLD AT A GLANCE</div><h2>The empire is in motion.</h2></div><p>Follow the market, the leaders, and the road ahead.</p></div>
-<div class="dashboard-grid"><section class="panel"><div class="panel-top"><h3>The Bazaar</h3><span class="icon">✳</span></div><p class="panel-intro">The market, at a glance</p>${marketRows(4)}<a href="#/market" class="panel-bottom">Explore all assets <span>↗</span></a></section>
-<section class="panel"><div class="panel-top"><h3>The Durbar</h3><span class="icon">♕</span></div><p class="panel-intro">Where the empires stand</p>${boardRows(4)}<a href="#/standings" class="panel-bottom">View full standings <span>↗</span></a></section>
-<section class="panel journey"><div class="panel-top"><h3>The journey</h3><span class="icon">✧</span></div><p class="panel-intro">Seven chapters. One empire.</p><ol class="round-list">${roundList()}</ol></section></div>
-<div class="bottom-banner"><span class="banner-symbol">✺</span><div><strong>Every empire starts somewhere.</strong><p>New to Trade & War? Get to know the game before you make your first move.</p></div><a href="#/guide">Explore the game guide ↗</a></div>`;}
-function teamSummary(){const m=state.me;if(!m)return '';return `<div class="team-card"><div class="panel"><div class="eyebrow">YOUR COURT</div><h2 style="font-size:32px;margin-top:8px">${m.flag||'⚑'} ${esc(m.country||m.name)}</h2><div class="hint">${esc(m.role||'Country awaiting auction')} ${m.alliance?' · Alliance '+esc(m.alliance):''}</div><div class="stats"><div><strong>${money(m.treasury)}</strong><small>Treasury</small></div><div><strong>${money(m.net)}</strong><small>Estimated net worth</small></div><div><strong>${Math.round(m.share*100)}%</strong><small>Profit share</small></div></div><div class="hint">Liabilities: ${money(m.liabilities)} · Lent: ${money(m.lent)}${m.eliminated?' · Eliminated':''}</div></div><div class="panel"><div class="eyebrow">NATIONAL SCORES</div>${['Military','Economy','Stability','Diplomacy','HDI'].map((name,i)=>`<div class="score">${name}<span>${m.scores[i]}</span><div class="bar"><i style="width:${Math.max(0,Math.min(100,m.scores[i]))}%"></i></div></div>`).join('')}</div></div>`;}
-function ledger(){const m=state.me;if(!m)return '';const alliance=state.alliances.find(a=>a.id===m.alliance);return `${alliance?`<p class="hint">${esc(alliance.id)} cash: <strong>${money(alliance.cash)}</strong></p><p class="hint">Holdings: ${Object.entries(alliance.holdings).filter(([,v])=>v>0).map(([k,v])=>`${esc(k)} ${units(v)}`).join(' · ')||'None'}</p>`:'<p class="hint">Your alliance has not been assigned yet.</p>'}<div class="panel-bottom">Recent orders</div>${m.orders.slice(0,5).map(o=>`<div class="market-row"><span class="row-name"><strong>${esc(o.teamName)}</strong><small>${esc(o.side)} ${units(o.qty)} ${esc(o.asset)}</small></span><span class="value ${o.status==='ACCEPTED'?'up':'down'}">${esc(o.status)}</span></div>`).join('')||'<p class="hint">No orders yet.</p>'}`;}
-function market(){const m=state.me;return `${title('THE MARKETPLACE','The Bazaar','Make your moves carefully. Every order changes the market.')}${teamSummary()}<div class="two-col"><section class="panel full-list"><div class="panel-top"><h3>Live market prices</h3><span class="eyebrow">PRICE / UNIT</span></div><div id="market-prices">${marketRows()}</div></section><div><section class="panel form-panel"><div class="panel-top"><h3>Place an order</h3><span class="icon">↗</span></div>${m?`<div class="segmented"><button id="buy" class="selected">Buy</button><button id="sell">Sell</button></div><label for="asset">Asset</label><select id="asset">${state.prices.map(p=>`<option>${esc(p.asset)}</option>`).join('')}</select><label for="quantity">Quantity (multiples of 100)</label><input id="quantity" type="number" min="100" step="100" value="1000"><p id="estimate" class="hint"></p><div id="order-message" role="status"></div><button id="submit-order" class="button primary wide">Submit order <span>↗</span></button>`:`<div class="notice">Sign in as a team leader to trade on behalf of your alliance.</div><button class="button primary wide" id="market-login">Team login <span>↗</span></button>`}</section>${m?`<section class="panel" style="margin-top:16px"><div class="panel-top"><h3>Alliance ledger</h3><span class="icon">✧</span></div><div id="ledger-content">${ledger()}</div></section>`:''}</div></div>`;}
-function standings(){return `${title('THE WORLD STAGE','The Durbar','A live view of the teams shaping the game.')}<div class="two-col"><section class="panel full-list"><div class="panel-top"><h3>Standings</h3><span class="eyebrow">EST. NET WORTH</span></div>${boardRows()}</section><div><section class="panel"><div class="panel-top"><h3>Alliance pools</h3><span class="icon">✧</span></div>${state.alliances.map(a=>`<div class="market-row"><span class="asset-icon">✦</span><span class="row-name"><strong>Alliance ${a.id}</strong><small>Pool value</small></span><span class="value">${money(a.value)}<small class="${a.profit>=0?'up':'down'}">${a.profit>=0?'▲ +':'▼ −'}${money(Math.abs(a.profit))}</small></span></div>`).join('')}</section><section class="panel" style="margin-top:16px"><h3>Market news</h3>${state.news.map(n=>`<div class="market-row"><span class="row-name"><strong>${esc(n.headline||n.asset+' price shock')}</strong><small>${esc(n.asset)} · ${change(n.shock)}</small></span></div>`).join('')||'<p class="hint">No news yet.</p>'}</section><section class="panel" style="margin-top:16px"><h3>Latest trades</h3>${state.feed.map(f=>`<div class="market-row"><span class="row-name"><strong>${esc(f.alliance)} · ${esc(f.asset)}</strong><small>${esc(f.side.toUpperCase())}</small></span><span class="value">${units(f.qty)} units</span></div>`).join('')||'<p class="hint">No trades have been made yet.</p>'}</section></div></div>`;}
-function guide(){const copy=['Countries go under the hammer. Spend wisely: the treasury you save can shape everything that follows.','Form a three-country alliance, agree on your shares and trade together in the Bazaar.','Choose whether to honour your alliance or betray it. Your choice remains sealed until the reveal.','Crack your dossier, uncover secrets and decide how to use what you know.','Navigate funding, global crises and a vote on the resolution that will shape the world.','Buy and deploy weapons as the leading countries enter the battle for survival.','The final two teams pitch to the judges and make one last choice: share or betray.'];return `${title('SEVEN CHAPTERS · ONE EMPIRE','The game guide','A journey through trade, diplomacy, secrets and war.')}<div class="notice">The guide describes the full event. This prototype supports trading, sealed betrayal cards, Shadow Files, funding and UN voting. War, the summit and automatic resolution effects still need implementation.</div><div class="guide-grid">${rounds.map(([name,subtitle],i)=>`<section class="panel guide-card"><span class="number">CHAPTER ${String(i+1).padStart(2,'0')} · ${subtitle.toUpperCase()}</span><h3>${name}</h3><p>${copy[i]}</p></section>`).join('')}</div>`;}
-function display(){return `<div class="tv">${title('SAMRAJYA · TRADE & WAR','The Durbar','Live from the world of Trade & War')}<div class="dashboard-grid"><section class="panel full-list"><div class="panel-top"><h3>Standings</h3><span class="eyebrow">EST. NET WORTH</span></div>${boardRows()}</section><div><section class="panel full-list"><div class="panel-top"><h3>The Bazaar</h3><span class="icon">✳</span></div>${marketRows()}</section><section class="panel" style="margin-top:16px"><h3>Market news</h3>${state.news.map(n=>`<div class="market-row"><span class="row-name"><strong>${esc(n.headline||n.asset+' price shock')}</strong><small>${esc(n.asset)} · ${change(n.shock)}</small></span></div>`).join('')||'<p class="hint">No news yet.</p>'}</section><section class="panel" style="margin-top:16px"><h3>Latest trades</h3>${state.feed.map(f=>`<div class="market-row"><span class="row-name"><strong>${esc(f.alliance)} · ${esc(f.asset)}</strong><small>${esc(f.side.toUpperCase())}</small></span><span class="value">${units(f.qty)}</span></div>`).join('')||'<p class="hint">No trades yet.</p>'}</section></div></div><div style="margin-top:16px">${resultBlock()}</div></div>`;}
-async function admin(){if(!adminPin){$('#app').innerHTML=`${title('ORGANISER ACCESS','Admin control','Sign in to manage the event.')}<section class="panel form-panel" style="max-width:400px"><label for="pin">Admin PIN</label><input id="pin" type="password"><div id="admin-error" class="error" role="alert"></div><button id="admin-login" class="button primary wide">Enter admin <span>↗</span></button></section>`;$('#admin-login').onclick=async()=>{adminPin=$('#pin').value;const d=await api('/api/admin/teams',null,true);if(d.error){$('#admin-error').textContent=d.error;adminPin='';}else{sessionStorage.setItem('samrajya-pin',adminPin);admin();}};return;}
- const d=await api('/api/admin/teams',null,true);if(d.error){adminPin='';sessionStorage.removeItem('samrajya-pin');return admin();}
- $('#app').innerHTML=`${title('ORGANISER ACCESS','Admin control','Manage the auction, market and current chapter.')}<div class="two-col"><section class="panel form-panel"><h3>Round control</h3><label for="phase">Game round</label><select id="phase"><option value="0">Waiting</option>${rounds.map(([name],i)=>`<option value="${i+1}" ${state.game.phase===i+1?'selected':''}>${i+1} · ${esc(name)}</option>`).join('')}</select><label for="round-input">Round name</label><input id="round-input" value="${esc(state.round)}"><label for="minutes">Timer in minutes</label><input id="minutes" type="number" min="0" max="240" value="0"><button class="button primary" id="set-round">Set round ↗</button> <button class="button secondary" id="toggle-market">${state.open?'Close market':'Open market'}</button> <button class="button secondary" id="credit-profits">Credit profits</button><p class="hint">Preview: ${state.profitPreview.map(a=>`${a.id} ${money(a.profit)}`).join(' · ')}. Each pool profit is split by its team shares.</p><p class="hint">Team preview: ${d.teams.filter(t=>t.alliance).map(t=>`${esc(t.name)} ${money((state.profitPreview.find(a=>a.id===t.alliance)?.profit||0)*t.share)}`).join(' · ')||'No teams assigned'}</p><div id="control-message" class="hint" role="status"></div></section><section class="panel form-panel"><h3>Price news</h3><label for="news-asset">Asset</label><select id="news-asset">${state.prices.map(p=>`<option>${esc(p.asset)}</option>`).join('')}</select><label for="shock">Shock vs base (0.15 = +15%)</label><input id="shock" type="number" step="0.01" value="0"><label for="headline">Headline (optional)</label><input id="headline" maxlength="160"><button class="button primary" id="push-news">Push news ↗</button><div id="news-message" class="hint" role="status"></div></section></div><section class="panel form-panel table-wrap" style="margin-top:16px"><div class="panel-top"><h3>Team setup</h3><span class="hint">Share private codes securely</span></div><table><thead><tr><th>Team</th><th>Code</th><th>Country</th><th>Alliance</th><th>Bid $B</th><th>Share %</th><th></th></tr></thead><tbody>${d.teams.map(t=>`<tr data-team="${t.id}"><td><input aria-label="Team name" value="${esc(t.name)}"></td><td><input aria-label="Private code" value="${esc(t.code)}"></td><td><select aria-label="Country"><option value="">Unassigned</option>${d.countries.map(c=>`<option ${c===t.country?'selected':''}>${esc(c)}</option>`).join('')}</select></td><td><select aria-label="Alliance">${['','A1','A2','A3','A4'].map(a=>`<option value="${a}" ${a===t.alliance?'selected':''}>${a||'Unassigned'}</option>`).join('')}</select></td><td><input aria-label="Bid" type="number" min="0" max="1000" value="${t.bid}"></td><td><input aria-label="Share" type="number" min="0" max="100" value="${t.share*100}"></td><td><button class="button secondary">Save</button><span class="hint"></span></td></tr>`).join('')}</tbody></table></section><section class="panel table-wrap" style="margin-top:16px"><h3>Recent orders</h3><table><tbody>${d.orders.map(o=>`<tr><td>${esc(o.teamName)}</td><td>${esc(o.side)} ${units(o.qty)} ${esc(o.asset)}</td><td>${esc(o.status)}</td><td>${money(o.cost)}</td></tr>`).join('')||'<tr><td>No orders yet.</td></tr>'}</tbody></table></section>`;
- const submit=async(path,body,target)=>{const r=await api('/api/admin/'+path,body,true);$(target).textContent=r.error||'Saved.';await refresh(false);};
- $('#credit-profits').onclick=async()=>{if(confirm('Credit the displayed pool profits to teams? This can only be done once.'))await submit('credit',{},'#control-message');};$('#set-round').onclick=()=>submit('round',{round:$('#round-input').value,minutes:$('#minutes').value,phase:$('#phase').value},'#control-message');$('#toggle-market').onclick=async()=>{await submit('market',{open:!state.open},'#control-message');$('#toggle-market').textContent=state.open?'Close market':'Open market';};$('#push-news').onclick=()=>submit('event',{asset:$('#news-asset').value,shock:$('#shock').value,headline:$('#headline').value},'#news-message');
- document.querySelectorAll('[data-team]').forEach(row=>row.querySelector('button').onclick=async()=>{const values=[...row.querySelectorAll('input,select')].map(x=>x.value);const r=await api('/api/admin/team',{id:Number(row.dataset.team),name:values[0],code:values[1],country:values[2],alliance:values[3],bid:Number(values[4]),share:Number(values[5])/100},true);row.querySelector('.hint').textContent=r.error||'Saved';await refresh(false);});adminGame();}
-function wireMarket(){side='buy';if(!state.me){const b=$('#market-login');if(b)b.onclick=openLogin;return;}const estimate=()=>{const p=state.prices.find(x=>x.asset===$('#asset').value);$('#estimate').textContent=`Estimated ${money(Number($('#quantity').value)*p.price/1e9)} at ${dollars(p.price)} per unit. ${state.open?'':'The market is currently closed.'}`;};const setSide=s=>{side=s;$('#buy').classList.toggle('selected',s==='buy');$('#sell').classList.toggle('selected',s==='sell');};$('#buy').onclick=()=>setSide('buy');$('#sell').onclick=()=>setSide('sell');$('#asset').onchange=estimate;$('#quantity').oninput=estimate;estimate();const pendingKey='samrajya-pending-'+state.me.id;let pending;try{pending=JSON.parse(sessionStorage.getItem(pendingKey)||'null');}catch{pending=null;}const lockForm=locked=>{for(const id of ['buy','sell','asset','quantity'])$('#'+id).disabled=locked;$('#submit-order').textContent=locked?'Retry pending order ↗':'Submit order ↗';};if(pending){lockForm(true);$('#order-message').textContent='A previous order needs confirmation. Retry to receive its result.';}$('#submit-order').onclick=async()=>{const button=$('#submit-order');button.disabled=true;if(!pending){pending={requestId:crypto.randomUUID(),asset:$('#asset').value,qty:$('#quantity').value,side};sessionStorage.setItem(pendingKey,JSON.stringify(pending));}try{const r=await api('/api/order',pending);$('#order-message').textContent=r.status||r.error;$('#order-message').className=r.status==='ACCEPTED'?'hint up':'hint down';pending=null;sessionStorage.removeItem(pendingKey);lockForm(false);await refresh(false);}catch{$('#order-message').textContent='Connection lost. Retry this order to receive its result.';lockForm(true);}finally{button.disabled=false;}};}
-function paint(){if(!state)return;const hash=location.hash||'#/', page=hash.slice(2)||'home';currentView=page;document.querySelectorAll('[data-nav]').forEach(a=>a.classList.toggle('active',a.dataset.nav===page));if(page==='admin'){admin();return;}$('#app').innerHTML=page==='market'?market():page==='court'?court():page==='standings'?standings():page==='guide'?guide():page==='display'?display():dashboard();if(page==='home')$('#hero-login').onclick=()=>state.me?location.hash='#/court':openLogin();if(page==='market')wireMarket();if(page==='court')wireCourt();}
-function openLogin(){if(state.me){if(confirm('Sign out of your team?')){token='';localStorage.removeItem('samrajya-token');refresh();}return;}$('#login-dialog').showModal();}
-$('#account-button').onclick=openLogin;$('#login-dialog .close').onclick=()=>$('#login-dialog').close();$('#login-form').onsubmit=async e=>{e.preventDefault();const result=await api('/api/login',{name:$('#login-name').value,code:$('#login-code').value});if(result.token){token=result.token;localStorage.setItem('samrajya-token',token);$('#login-dialog').close();$('#login-error').textContent='';location.hash='#/court';await refresh();}else $('#login-error').textContent=result.error;};
-window.addEventListener('hashchange',paint);const events=new EventSource('/events');events.onmessage=async()=>{const previous=state&&JSON.stringify([state.game.phase,state.game.switches,state.game.reveal,state.game.voteResult,state.game.leaks]);await refresh(currentView!=='admin'&&currentView!=='market'&&currentView!=='court');if(currentView==='court'&&previous!==JSON.stringify([state.game.phase,state.game.switches,state.game.reveal,state.game.voteResult,state.game.leaks]))paint();if(currentView==='market'&&$('#market-prices')){$('#market-prices').innerHTML=marketRows();if($('#ledger-content')&&state.me)$('#ledger-content').innerHTML=ledger();}};events.onopen=()=>refresh(currentView!=='admin'&&currentView!=='market'&&currentView!=='court');refresh();
+"use strict";
+const $ = (s) => document.querySelector(s),
+  esc = (v) =>
+    String(v ?? "").replace(
+      /[&<>"']/g,
+      (x) =>
+        ({
+          "&": "&amp;",
+          "<": "&lt;",
+          ">": "&gt;",
+          '"': "&quot;",
+          "'": "&#39;",
+        })[x],
+    );
+const money = (n) =>
+  "$" +
+  Number(n).toLocaleString("en-US", {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  }) +
+  "B";
+const badge =
+  '<span class="badge"><img src="/udyamita-logo.png" alt="Udyamita" onerror="this.parentNode.textContent=\'✺ Udyamita\'"></span>';
+let sortBy = "composite",
+  state,
+  tab = "Overview",
+  projector = false,
+  key = "",
+  epoch = 0,
+  ver = 0,
+  waiting = false,
+  toastTimer;
+const role = () =>
+  location.hash === "#/admin"
+    ? "admin"
+    : location.hash === "#/display"
+      ? "display"
+      : "team";
+const token = () => localStorage.getItem("samrajya-token") || "",
+  pin = () => sessionStorage.getItem("samrajya-pin") || "";
+async function api(path, data) {
+  const r = await fetch(path, {
+    method: data ? "POST" : "GET",
+    cache: "no-store",
+    headers: {
+      "content-type": "application/json",
+      ...(role() === "admin"
+        ? { "x-admin-pin": pin() }
+        : {
+            authorization: "Bearer " + token(),
+            ...(role() === "display" && pin() ? { "x-admin-pin": pin() } : {}),
+          }),
+    },
+    body: data ? JSON.stringify(data) : undefined,
+  });
+  const v = await r.json();
+  if (!r.ok && arguments[2] === true)
+    return { error: v.error || "Request failed" };
+  if (!r.ok)
+    throw Object.assign(Error(v.error || "Request failed"), {
+      status: r.status,
+    });
+  return v;
+}
+function toast(s) {
+  $("#toast").textContent = s;
+  clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => ($("#toast").textContent = ""), 4000);
+}
+const options = (items) =>
+  items
+    .map((x) =>
+      Array.isArray(x)
+        ? '<option value="' + esc(x[0]) + '">' + esc(x[1]) + "</option>"
+        : "<option>" + esc(x) + "</option>",
+    )
+    .join("");
+const select = (name, label, items) =>
+  "<label>" +
+  esc(label) +
+  '<select name="' +
+  name +
+  '">' +
+  options(items) +
+  "</select></label>";
+const input = (name, label, type = "text", value = "", extra = "required") =>
+  "<label>" +
+  esc(label) +
+  '<input name="' +
+  name +
+  '" type="' +
+  type +
+  '" value="' +
+  esc(value) +
+  '" ' +
+  extra +
+  "></label>";
+const form = (type, title, fields, button, hint = "") =>
+  '<form class="portal-card" data-command="' +
+  type +
+  '"><h3>' +
+  esc(title) +
+  "</h3>" +
+  (hint ? "<p>" + esc(hint) + "</p>" : "") +
+  fields +
+  '<button class="button primary">' +
+  esc(button) +
+  "</button></form>";
+const card = (title, body) =>
+  '<article class="portal-card"><h3>' +
+  esc(title) +
+  "</h3>" +
+  body +
+  "</article>";
+const metric = (l, v) =>
+  '<div class="metric"><span>' +
+  esc(l) +
+  "</span><strong>" +
+  esc(v) +
+  "</strong></div>";
+const names = ["Military", "Economy", "Tech", "Diplomacy", "Stability"];
+const buildStats = (t) =>
+  card(
+    t.flag + " " + (t.country || t.name),
+    '<div class="kicker">' +
+      esc(t.name) +
+      "</div>" +
+      metric("Cash", money(t.treasury)) +
+      metric("Commodity holdings", money(t.holdings)) +
+      metric("Debt", money(t.liabilities)) +
+      metric("Net worth", money(t.net)) +
+      Object.entries(t.inventory)
+        .map(([a, n]) => metric(a, n))
+        .join("") +
+      t.scores
+        .map(
+          (v, i) =>
+            '<div class="metric">' +
+            names[i] +
+            '<meter min="0" max="100" value="' +
+            v +
+            '"></meter>' +
+            v +
+            "</div>",
+        )
+        .join(""),
+  );
+function login(admin, roster = []) {
+  $("#app").innerHTML =
+    '<div class="login-world"><div class="entry"><section class="entry-art"><div>' +
+    badge +
+    '<h1>SAMRAJYA</h1><h2>Trade &amp; War</h2></div><img class="palace-scene" src="/palace.svg" alt=""><div class="kicker art-foot">✦ &nbsp; Rise of Empires &nbsp; ✦</div></section><form class="entry-form"><div class="kicker">Royal Secretariat &nbsp; / &nbsp; Access</div><h2>' +
+    (admin ? "Organizer access" : "Team Login Portal") +
+    "</h2><p>" +
+    (admin
+      ? "Sign in to the control room."
+      : "Select your delegation and enter your private team code.") +
+    "</p>" +
+    (admin
+      ? ""
+      : select(
+          "name",
+          "Delegation",
+          roster.map((t) => t.name),
+        )) +
+    input(
+      "code",
+      admin ? "Admin PIN" : "Secret team code",
+      "password",
+      "",
+      'required autocomplete="current-password"',
+    ) +
+    '<p class="auth-error" role="alert"></p><button class="button primary wide">' +
+    (admin ? "Open Admin Panel" : "Enter War Room") +
+    " &nbsp; →</button></form></div></div>";
+  $(".entry-form").onsubmit = async (e) => {
+    e.preventDefault();
+    const b = Object.fromEntries(new FormData(e.target));
+    try {
+      if (admin) {
+        sessionStorage.setItem("samrajya-pin", b.code);
+        await api("/api/admin/state");
+      } else {
+        const r = await api("/api/login", b);
+        localStorage.setItem("samrajya-token", r.token);
+      }
+      tab = "Overview";
+      key = "";
+      await load(true);
+    } catch (err) {
+      if (admin) sessionStorage.removeItem("samrajya-pin");
+      $(".auth-error").textContent = err.message;
+    }
+  };
+}
+function news() {
+  return card(
+    "News wire",
+    state.news.length
+      ? state.news
+          .slice(0, 8)
+          .map((n) => "<p>" + esc(n.text) + "</p>")
+          .join("")
+      : "<p>No bulletins yet.</p>",
+  );
+}
+const teams = (other = false) =>
+  state.roster
+    .filter((t) => !other || t.id !== state.me?.id)
+    .map((t) => [t.id, t.name + (t.country ? " · " + t.country : "")]);
+const assets = () => state.prices.map((a) => a.asset);
+const currentView = "admin",
+  refresh = () => load(true),
+  admin = () => {},
+  paint = () => {},
+  title = () => "",
+  teamSummary = () => "",
+  openLogin = () => route();
+function overview() {
+  let m = state.members;
+  return (
+    (m.length > 1
+      ? '<section class="bloc"><div class="kicker">ALLIANCE BLOC ACTIVE</div><h3>' +
+        m
+          .map((x) => esc(x.flag + " " + (x.country || x.name)))
+          .join(" &nbsp;·&nbsp; ") +
+        "</h3>" +
+        metric("Pooled cash", money(m.reduce((n, t) => n + t.treasury, 0))) +
+        metric(
+          "Combined power",
+          m.reduce((n, t) => n + t.scores.reduce((a, b) => a + b, 0), 0),
+        ) +
+        "</section>"
+      : '<div class="kicker">Individual command</div>') +
+    '<div class="tiles">' +
+    m.map(buildStats).join("") +
+    "</div>" +
+    news()
+  );
+}
+function market() {
+  return (
+    '<div class="forms">' +
+    card(
+      "Live exchange",
+      state.prices
+        .map((p) => metric(p.asset, "$" + p.price.toLocaleString()))
+        .join(""),
+    ) +
+    form(
+      "trade",
+      "Market order",
+      select("side", "Side", ["buy", "sell"]) +
+        select("asset", "Commodity", assets()) +
+        input(
+          "qty",
+          "Units (lots of 100)",
+          "number",
+          100,
+          'min="100" step="100" required',
+        ),
+      "Place order",
+    ) +
+    form(
+      "bid",
+      state.members.length > 1 ? "Coordinated bloc bid" : "Market bid",
+      select("asset", "Commodity", assets()) +
+        input("qty", "Units", "number", 100, 'step="100" min="100" required') +
+        input("limit", "Maximum unit price ($)", "number", 1000000),
+      "Submit bid",
+      "Fills at market price if within your limit.",
+    ) +
+    "</div>"
+  );
+}
+function diplomacy() {
+  let m = state.members;
+  return (
+    '<div class="forms">' +
+    (m.length > 1
+      ? form(
+          "transfer",
+          "Transfer to an ally",
+          select(
+            "target",
+            "Recipient",
+            m.filter((x) => x.id !== state.me.id).map((x) => [x.id, x.name]),
+          ) +
+            select("asset", "Resource", ["Cash", ...assets()]) +
+            input("amount", "Amount ($B for cash)", "number", 1),
+          "Transfer",
+        ) +
+        form("break", "Leave the alliance", "", "Dissolve alliance") +
+        form(
+          "betray",
+          "Covert betrayal",
+          "",
+          "Request betrayal",
+          "Seize part of the shared resources and dissolve the pact.",
+        )
+      : "") +
+    form(
+      "propose",
+      "Propose a treaty",
+      select(
+        "target",
+        "Solo delegation",
+        teams(true).filter(
+          ([id]) => !state.roster.find((x) => x.id === id).alliance,
+        ),
+      ),
+      "Send proposal",
+    ) +
+    state.offers
+      .filter((o) => o.to === state.me.id)
+      .map((o) =>
+        form(
+          "accept",
+          "Treaty from " + state.roster.find((t) => t.id === o.from).name,
+          input("offer", "", "hidden", o.id),
+          "Accept treaty",
+        ),
+      )
+      .join("") +
+    "</div>"
+  );
+}
+function files() {
+  return (
+    '<div class="forms">' +
+    state.files
+      .map((f) =>
+        f.intel
+          ? form(
+              "covert",
+              "Shadow Vault · " + f.title,
+              input("file", "", "hidden", f.id) +
+                select("target", "Rival delegation", teams(true)),
+              f.used ? "Operation spent" : "Execute operation",
+              f.intel,
+            )
+          : form(
+              "file",
+              f.title,
+              input("file", "", "hidden", f.id) +
+                input(
+                  "amount",
+                  "Offer ($B)",
+                  "number",
+                  f.price,
+                  'step=".1" min=".1" required',
+                ),
+              "Request file",
+              "Encrypted · asking price " + money(f.price),
+            ),
+      )
+      .join("") +
+    (state.files.length
+      ? ""
+      : card("Shadow Vault", "<p>No files are on offer yet.</p>")) +
+    "</div>"
+  );
+}
+function finance() {
+  return (
+    '<div class="forms">' +
+    form(
+      "loan",
+      "IMF loan",
+      input("amount", "Principal ($B)", "number", 100),
+      "Apply for loan",
+    ) +
+    form(
+      "grant",
+      "Development grant",
+      input("amount", "Request ($B)", "number", 50),
+      "Apply for grant",
+      "One grant per team, subject to the configured cap.",
+    ) +
+    form(
+      "repay",
+      "Debt settlement",
+      input("amount", "Repayment ($B)", "number", 50),
+      "Repay debt",
+    ) +
+    state.bills
+      .map((b) =>
+        b.result
+          ? card(b.title, esc(b.result))
+          : form(
+              "ballot",
+              b.title,
+              input("bill", "", "hidden", b.id) +
+                select("choice", "Vote", ["FOR", "AGAINST", "ABSTAIN"]) +
+                (state.members.length > 1
+                  ? select("joint", "Representation", [
+                      ["", "My country"],
+                      ["yes", "Whole alliance"],
+                    ])
+                  : ""),
+              b.voted ? "Vote recorded" : "Cast vote",
+              b.effect,
+            ),
+      )
+      .join("") +
+    "</div>"
+  );
+}
+function war() {
+  return form(
+    "war",
+    "War Room",
+    select("operation", "Operation", [
+      "Mobilization",
+      "Border skirmish",
+      "Cyber attack",
+      "Trade sanctions",
+    ]) + select("target", "Rival", teams(true)),
+    "Submit operation",
+    "War phase only · $20B per operation. Allied military and tech scores contribute to attack and defense.",
+  );
+}
+function standings() {
+  return (
+    '<button class="btn2" id="project">' +
+    (projector ? "Exit projector view" : "Open projector view") +
+    "</button> " +
+    select("sort", "Rank by", [
+      [sortBy, sortBy === "net" ? "Net worth" : "Composite score"],
+      ...(sortBy === "net"
+        ? [["composite", "Composite score"]]
+        : [["net", "Net worth"]]),
+    ]) +
+    '<div class="tiles">' +
+    state.board
+      .slice()
+      .sort((a, b) => b[sortBy] - a[sortBy])
+      .map(
+        (t, i) =>
+          "<section><h3>#" +
+          (i + 1) +
+          " · " +
+          esc(t.name) +
+          "</h3>" +
+          metric("Composite", t.composite.toFixed(2)) +
+          metric("Alliance", t.alliance || "Solo") +
+          buildStats(t) +
+          card(
+            "Loan breakdown",
+            state.loans
+              .filter((l) => l.borrower === t.id || l.lender === t.id)
+              .map((l) =>
+                metric(
+                  l.kind + " · " + (l.borrower === t.id ? "borrowed" : "lent"),
+                  money(l.balanceCents / 1e11),
+                ),
+              )
+              .join("") || "No loans",
+          ) +
+          "</section>",
+      )
+      .join("") +
+    "</div>"
+  );
+}
+const teamSel = () => select("team", "Team", teams()),
+  targetSel = () => select("target", "Target", teams());
+function control() {
+  return (
+    '<div class="forms">' +
+    form(
+      "phase",
+      "Game clock",
+      select("chapter", "Round actions", [
+        [state.phase, "Current chapter " + state.phase],
+        [0, "None"],
+        [3, "Betrayal cards"],
+        [4, "Dossier clearance"],
+        [5, "Lending"],
+      ]) +
+        select("mode", "Phase", [
+          state.mode,
+          ...["Normal", "Alliance Phase", "War Phase", "Final Summit"].filter(
+            (x) => x !== state.mode,
+          ),
+        ]) +
+        input("turn", "Round", "number", state.turn) +
+        select(
+          "open",
+          "Market",
+          state.open ? ["Open", "Closed"] : ["Closed", "Open"],
+        ),
+      "Apply phase",
+    ) +
+    form(
+      "settle",
+      "Final Summit",
+      "",
+      "Settle and lock results",
+      "Close treaties and settle outstanding debt at the end of the summit.",
+    ) +
+    form(
+      "news",
+      "Issue a bulletin",
+      input("text", "Headline") +
+        select("asset", "Optional price shock", ["", ...assets()]) +
+        input("shock", "Shock (%)", "number", 0),
+      "Broadcast",
+    ) +
+    form(
+      "alliance",
+      "Alliance override",
+      teamSel() +
+        select("target", "Partner", [["", "Dissolve alliance"], ...teams()]),
+      "Update alliance",
+    ) +
+    form(
+      "settings",
+      "Rules",
+      Object.entries(state.settings)
+        .map(([k, v]) =>
+          input(
+            k,
+            {
+              steal: "Betrayal theft (%)",
+              penalty: "Betrayal diplomacy penalty",
+              interest: "Interest per round (%)",
+              defaultPenalty: "Default stability penalty",
+              grantCap: "Grant cap ($B)",
+              grantBoost: "Grant economy boost",
+              grantStability: "Minimum stability for grants",
+            }[k],
+            "number",
+            v,
+          ),
+        )
+        .join(""),
+      "Save rules",
+    ) +
+    form(
+      "publishFile",
+      "Create Shadow File",
+      input("title", "Public title") +
+        input("intel", "Private decrypted intel") +
+        input("price", "Asking price ($B)", "number", 10),
+      "Publish encrypted file",
+    ) +
+    form(
+      "resolution",
+      "Publish resolution",
+      input("title", "Resolution title") +
+        select("effect", "Effect", [
+          "Trade embargo",
+          "Arms freeze",
+          "Stimulus",
+          "Sanctions",
+        ]) +
+        input("amount", "Economic effect ($B)", "number", 10) +
+        targetSel(),
+      "Publish vote",
+    ) +
+    state.bills
+      .filter((b) => !b.result)
+      .map((b) =>
+        form(
+          "finalizeVote",
+          b.title,
+          input("id", "", "hidden", b.id),
+          "Finalize ballot",
+          b.count + " votes",
+        ),
+      )
+      .join("") +
+    "</div>"
+  );
+}
+function editor() {
+  const optional = (name, label, type = "number") =>
+    input(name, label, type, "", "");
+  return (
+    '<div class="forms">' +
+    form(
+      "teamMode",
+      "Team controls",
+      teamSel() +
+        select("mode", "Phase override", [
+          ["", "Follow global phase"],
+          "Normal",
+          "Alliance Phase",
+          "War Phase",
+        ]) +
+        select("market", "Trading override", [
+          ["", "Follow global market"],
+          "Open",
+          "Closed",
+        ]),
+      "Save overrides",
+    ) +
+    form(
+      "editor",
+      "Edit delegation",
+      teamSel() +
+        select("country", "Country", ["", ...state.countries]) +
+        optional("cash", "New cash ($B)") +
+        select("asset", "Commodity", assets()) +
+        optional("qty", "New quantity") +
+        select(
+          "parameter",
+          "Parameter",
+          names.map((v, i) => [i, v]),
+        ) +
+        optional("score", "New parameter score") +
+        optional("judge", "Judges score") +
+        optional("code", "Replacement 4-digit code", "password"),
+      "Save delegation",
+      "Leave optional fields empty to keep existing values.",
+    ) +
+    card(
+      "Private team codes",
+      '<button type="button" class="btn2" id="reveal-codes">Reveal access codes</button><div id="team-codes"></div>',
+    ) +
+    card(
+      "State backup",
+      '<button class="btn2" id="backup">Export private JSON backup</button>',
+    ) +
+    form(
+      "reset",
+      "Reset event",
+      input("pin", "Re-enter admin PIN", "password") +
+        input("confirm", "Type RESET"),
+      "Reset game",
+    ) +
+    "</div>"
+  );
+}
+function queue() {
+  return (
+    '<div class="forms">' +
+    form(
+      "auto",
+      "Approval policy",
+      select(
+        "kind",
+        "Request type",
+        ["trade", "bid", "loan", "grant", "file", "betray", "war"].map((k) => [
+          k,
+          k + " · " + (state.auto[k] ? "Automatic" : "Manual"),
+        ]),
+      ) + select("open", "Decision mode", ["Manual", "Automatic"]),
+      "Save policy",
+    ) +
+    state.requests
+      .filter((q) => q.status === "Pending")
+      .map((q) =>
+        form(
+          "decision",
+          q.body.type + " · " + state.roster.find((x) => x.id === q.team).name,
+          input("id", "", "hidden", q.id) +
+            Object.entries(q.body)
+              .filter(([k]) =>
+                [
+                  "qty",
+                  "amount",
+                  "limit",
+                  "target",
+                  "asset",
+                  "operation",
+                  "side",
+                ].includes(k),
+              )
+              .map(([k, v]) => input(k, k, "text", v))
+              .join("") +
+            select("approve", "Decision", ["Approve", "Reject"]),
+          "Apply decision",
+        ),
+      )
+      .join("") +
+    "</div>"
+  );
+}
+const views = {
+  "Round desk": () => '<div id="round-desk"></div>',
+  "Round actions": () => court(),
+  Overview: overview,
+  Bazaar: market,
+  Diplomacy: diplomacy,
+  "Shadow Vault": files,
+  "Finance & UN": finance,
+  "War Room": war,
+  Orders: () =>
+    card(
+      "Request history",
+      state.requests.map((q) => metric(q.body.type, q.status)).join("") ||
+        "No requests",
+    ),
+  "Master control": control,
+  Approvals: queue,
+  "Team editor": editor,
+  "Standings / Screen": standings,
+};
+function draw() {
+  if (role() === "display" && state.waiting) {
+    $("#app").innerHTML =
+      '<header class="portal-header">' +
+      badge +
+      '<h1>SAMRAJYA: TRADE &amp; WAR</h1></header><section class="content"><div class="kicker">Big screen</div><h2>Broadcast standby</h2><p>Sign in on this device to show the live dispatch.</p><a href="#/admin" class="button primary">Organizer access</a></section>';
+    return;
+  }
+  const r = role(),
+    admin = r === "admin",
+    tabs = admin
+      ? [
+          "Master control",
+          "Round desk",
+          "Approvals",
+          "Team editor",
+          "Standings / Screen",
+        ]
+      : [
+          "Overview",
+          ...([3, 4, 5].includes(state.phase) ? ["Round actions"] : []),
+          "Bazaar",
+          "Diplomacy",
+          "Shadow Vault",
+          "Finance & UN",
+          "War Room",
+          "Orders",
+        ];
+  if (!tabs.includes(tab)) tab = tabs[0];
+  $("#app").innerHTML =
+    '<div class="' +
+    (projector ? "projector" : "") +
+    '"><header class="portal-header">' +
+    badge +
+    '<div><div class="kicker">' +
+    (admin
+      ? "Organizer desk"
+      : r === "display"
+        ? "Public broadcast"
+        : "Team command") +
+    "</div><h1>SAMRAJYA: TRADE &amp; WAR</h1></div>" +
+    (r === "display" ? "" : '<button id="logout">Logout</button>') +
+    "</header>" +
+    (r === "display"
+      ? ""
+      : '<nav class="tabs">' +
+        tabs
+          .map(
+            (x) =>
+              '<button class="' +
+              (tab === x ? "selected" : "") +
+              '" data-tab="' +
+              esc(x) +
+              '">' +
+              esc(x) +
+              "</button>",
+          )
+          .join("") +
+        "</nav>") +
+    '<section class="content"><div class="kicker">Round ' +
+    state.turn +
+    " · " +
+    esc(state.mode) +
+    " · Market " +
+    (state.open ? "open" : "closed") +
+    "</div><h2>" +
+    esc(
+      r === "display"
+        ? "The public dispatch"
+        : tab === "Overview"
+          ? state.me.country || state.me.name
+          : tab,
+    ) +
+    "</h2>" +
+    (r === "display"
+      ? news() +
+        card(
+          "Exchange",
+          state.prices
+            .map((a) => metric(a.asset, "$" + a.price.toLocaleString()))
+            .join(""),
+        )
+      : views[tab]()) +
+    "</section></div>";
+  if (tab === "Round desk" && admin) adminGame();
+  if (tab === "Round actions" && !admin) wireCourt();
+  if ($("#logout"))
+    $("#logout").onclick = async () => {
+      if (admin) sessionStorage.removeItem("samrajya-pin");
+      else {
+        await api("/api/logout", {});
+        localStorage.removeItem("samrajya-token");
+      }
+      route();
+    };
+  document.querySelectorAll("[data-tab]").forEach(
+    (btn) =>
+      (btn.onclick = () => {
+        tab = btn.dataset.tab;
+        draw();
+      }),
+  );
+  if ($("[name=sort]"))
+    $("[name=sort]").onchange = (e) => {
+      sortBy = e.target.value;
+      draw();
+    };
+  if ($("#project"))
+    $("#project").onclick = () => {
+      projector = !projector;
+      draw();
+    };
+  if ($("#reveal-codes"))
+    $("#reveal-codes").onclick = async (e) => {
+      const box = $("#team-codes"),
+        button = e.currentTarget;
+      if (box.childElementCount) {
+        box.replaceChildren();
+        button.textContent = "Reveal access codes";
+        return;
+      }
+      try {
+        const data = await api("/api/admin/teams");
+        if (!box.isConnected) return;
+        box.innerHTML = data.teams.map((t) => metric(t.name, t.code)).join("");
+        button.textContent = "Hide access codes";
+      } catch (err) {
+        toast(err.message);
+      }
+    };
+  if ($("#backup"))
+    $("#backup").onclick = async () => {
+      const url = URL.createObjectURL(
+          new Blob([JSON.stringify(await api("/api/admin/backup"))], {
+            type: "application/json",
+          }),
+        ),
+        a = document.createElement("a");
+      a.href = url;
+      a.download = "samrajya-backup.json";
+      a.click();
+      setTimeout(() => URL.revokeObjectURL(url), 1000);
+    };
+}
+async function load(force = false) {
+  const ticket = ++ver,
+    r = role();
+  try {
+    const data = await api(
+      r === "admin"
+        ? "/api/admin/state"
+        : r === "display"
+          ? "/api/display"
+          : "/api/state",
+    );
+    if (ticket !== ver || r !== role()) return;
+    const sig = JSON.stringify(data);
+    if (force || sig !== key) {
+      // Keep the active draft during market ticks, but never carry it across
+      // a membership change or into a different request or ballot.
+      const field = document.activeElement;
+      const draft =
+        !force &&
+        field?.form?.dataset.command &&
+        state?.mode === data.mode &&
+        JSON.stringify(state?.members?.map((x) => x.id)) ===
+          JSON.stringify(data.members?.map((x) => x.id))
+          ? {
+              type: field.form.dataset.command,
+              identity: [...field.form.querySelectorAll("[type=hidden]")]
+                .map((x) => x.value)
+                .join("|"),
+              name: field.name,
+              values: [...field.form.elements]
+                .filter(
+                  (x) => x.name && !["password", "hidden"].includes(x.type),
+                )
+                .map((x) => [x.name, x.value]),
+            }
+          : null;
+      key = sig;
+      state = data;
+      if (r === "team") {
+        state.me.game = state.private;
+        state.board = state.roster;
+      }
+      draw();
+      if (draft) {
+        const f = [...document.querySelectorAll("form[data-command]")].find(
+          (x) =>
+            x.dataset.command === draft.type &&
+            [...x.querySelectorAll("[type=hidden]")]
+              .map((i) => i.value)
+              .join("|") === draft.identity,
+        );
+        if (f) {
+          for (const [name, value] of draft.values) {
+            const el = f.elements.namedItem(name);
+            if (
+              el &&
+              (!el.options || [...el.options].some((o) => o.value === value))
+            )
+              el.value = value;
+          }
+          f.elements.namedItem(draft.name)?.focus({ preventScroll: true });
+        }
+      }
+    }
+  } catch (e) {
+    if (ticket !== ver) return;
+    if (e.status === 401 || e.status === 403) {
+      if (r === "admin") sessionStorage.removeItem("samrajya-pin");
+      else localStorage.removeItem("samrajya-token");
+      await route();
+    } else toast(e.message);
+  }
+}
+async function route() {
+  const n = ++epoch;
+  ++ver;
+  state = null;
+  key = "";
+  projector = false;
+  tab = "Overview";
+  $("#app").innerHTML = "";
+  const r = role();
+  if (r === "team" && !token()) {
+    const roster = await api("/api/roster");
+    if (n === epoch) login(false, roster);
+  } else if (r === "admin" && !pin()) login(true);
+  else await load(true);
+}
+document.addEventListener("submit", async (e) => {
+  const f = e.target,
+    type = f.dataset.command;
+  if (!type) return;
+  e.preventDefault();
+  if (waiting) return;
+  let b = { type, ...Object.fromEntries(new FormData(f)) };
+  if (
+    ["reset", "settle", "betray", "break"].includes(type) &&
+    !confirm("Confirm " + type + "?")
+  )
+    return;
+  waiting = true;
+  try {
+    if (type === "settings")
+      b = { type, values: Object.fromEntries(new FormData(f)) };
+    if (type === "decision") {
+      const { id, approve, type, ...patch } = b;
+      b = { id, approve: approve === "Approve", type, patch };
+    }
+    if (type === "phase" || type === "auto")
+      b.open = ["Open", "Automatic"].includes(b.open);
+    if (type === "bid") b.side = "buy";
+    let requestId = f.dataset.requestId || crypto.randomUUID();
+    f.dataset.requestId = requestId;
+    const result = await api(
+      role() === "admin"
+        ? type === "reset"
+          ? "/api/admin/reset"
+          : "/api/admin/control"
+        : "/api/action",
+      { ...b, requestId },
+    );
+    toast(result.status || "Saved");
+    await load(true);
+  } catch (err) {
+    toast(err.message);
+  } finally {
+    waiting = false;
+  }
+});
+window.onhashchange = route;
+let timer;
+const stream = new EventSource("/events");
+stream.onmessage = () => {
+  if (timer) return;
+  timer = setTimeout(() => {
+    timer = null;
+    if (state) load();
+  }, 50);
+};
+stream.onopen = () => {
+  if (state) load();
+};
+route().catch((e) => toast(e.message));
+
+window.addEventListener("storage", (e) => {
+  if (e.key === "samrajya-token") route();
+});
