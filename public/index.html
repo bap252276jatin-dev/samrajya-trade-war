@@ -1,115 +1,24 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Samrajya: Trade and War</title>
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Samrajya · Trade & War</title>
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;700&family=Rozha+One&display=swap" rel="stylesheet">
-<style>
-:root{--ink:#0d1230;--ink2:#151b45;--ink3:#1f2760;--gold:#f2b33d;--gold2:#ffd98a;--verm:#e0502f;--parch:#f6ead0;--mute:#98a2d6;--up:#46dc94;--down:#ff705f;--line:rgba(242,179,61,.28)}
-*{box-sizing:border-box}html{-webkit-text-size-adjust:100%}
-body{margin:0;min-height:100vh;color:var(--parch);font:15px/1.5 'Public Sans',system-ui,sans-serif;
-background:radial-gradient(900px 500px at 85% -10%,rgba(224,80,47,.22),transparent 60%),radial-gradient(800px 600px at 0% 0%,rgba(39,71,201,.35),transparent 60%),var(--ink);
-padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
-body:before{content:"";position:fixed;inset:0;pointer-events:none;opacity:.5;background-image:linear-gradient(45deg,rgba(242,179,61,.07) 1px,transparent 1px),linear-gradient(-45deg,rgba(242,179,61,.07) 1px,transparent 1px);background-size:44px 44px}
-h1,h2,h3,.disp{font-family:'Rozha One',Georgia,serif;font-weight:400;margin:0;letter-spacing:.01em}
-.wrap{position:relative;max-width:1100px;margin:auto;padding:16px}
-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 0 18px}
-.brand{font-size:34px;line-height:1;background:linear-gradient(180deg,var(--gold2),var(--gold) 60%,#c77d1a);-webkit-background-clip:text;background-clip:text;color:transparent}
-.sub{color:var(--mute);font-size:13px}
-.pill{margin-left:auto;display:flex;gap:10px;align-items:center;border:1px solid var(--line);border-radius:999px;padding:6px 14px;background:rgba(13,18,48,.7)}
-.dot{width:9px;height:9px;border-radius:50%;background:var(--down)}.dot.on{background:var(--up);box-shadow:0 0 10px var(--up)}
-.timer{font-variant-numeric:tabular-nums;font-weight:700;color:var(--gold2)}
-.card{background:linear-gradient(180deg,rgba(31,39,96,.72),rgba(21,27,69,.72));border:1px solid var(--line);border-radius:14px;padding:16px}
-.grid{display:grid;gap:14px}.g2{grid-template-columns:1fr 1fr}.g3{grid-template-columns:repeat(3,1fr)}
-@media(max-width:760px){.g2,.g3{grid-template-columns:1fr}.brand{font-size:28px}}
-.arch{border-radius:150px 150px 14px 14px;text-align:center;padding:30px 18px 18px;position:relative;overflow:hidden}
-.arch:after{content:"";position:absolute;left:50%;top:-30px;width:210px;height:210px;transform:translateX(-50%);border-radius:50%;background:radial-gradient(circle,rgba(242,179,61,.28),transparent 65%)}
-.flag{font-size:64px;line-height:1;position:relative;z-index:1}.arch h2{font-size:34px;margin-top:6px;position:relative;z-index:1}
-.chip{display:inline-block;border:1px solid var(--line);border-radius:999px;padding:2px 12px;font-size:12px;color:var(--gold2);margin:6px 3px 0}
-.s3{grid-template-columns:repeat(3,1fr)}@media(max-width:760px){.s3 .stat b{font-size:17px}}.stat b{display:block;font-size:24px;font-variant-numeric:tabular-nums}.stat span{color:var(--mute);font-size:12px}
-.bar{height:8px;border-radius:9px;background:rgba(255,255,255,.08);overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--verm),var(--gold))}
-.row{display:flex;align-items:center;gap:10px;padding:9px 6px;border-bottom:1px solid rgba(242,179,61,.12)}.row:last-child{border:0}
-.row .n{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.rk{width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font-weight:700;background:rgba(255,255,255,.08);flex:none}
-.rk.r1{background:linear-gradient(135deg,#ffe29a,#d99a1e);color:#3a2600}.rk.r2{background:linear-gradient(135deg,#eef,#9aa3c4);color:#1a1f3d}.rk.r3{background:linear-gradient(135deg,#f0b283,#a65b2a);color:#2b1204}
-.num{font-variant-numeric:tabular-nums;font-weight:700}.up{color:var(--up)}.dn{color:var(--down)}
-input,select,button{font:inherit;color:inherit}
-input,select{width:100%;background:rgba(13,18,48,.85);border:1px solid var(--line);border-radius:10px;padding:11px 12px}
-input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--gold);outline-offset:2px}
-.btn{border:0;border-radius:10px;padding:12px 18px;font-weight:700;cursor:pointer;background:linear-gradient(180deg,var(--gold2),var(--gold));color:#2c1c00}
-.btn.ghost{background:transparent;border:1px solid var(--line);color:var(--parch)}.btn.sell{background:linear-gradient(180deg,#ff9a85,var(--verm));color:#2a0900}
-.btn:disabled{opacity:.45;cursor:not-allowed}
-.seg{display:flex;gap:8px}.seg button{flex:1}
-label{display:block;font-size:12px;color:var(--mute);margin:10px 0 4px}
-.tag{font-size:12px;border-radius:6px;padding:1px 8px;border:1px solid var(--line)}.tag.bad{color:var(--down);border-color:var(--down)}.tag.good{color:var(--up);border-color:var(--up)}
-.msg{min-height:20px;margin-top:8px;font-size:13px}
-.hide{display:none}.center{max-width:380px;margin:8vh auto 0}
-.tv .row{font-size:20px;padding:12px 8px}.tv .rk{width:40px;height:40px;font-size:18px}.tv h2{font-size:26px;margin-bottom:8px}
-.scroll{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:13px}td,th{padding:6px;text-align:left;border-bottom:1px solid rgba(242,179,61,.12)}
-@media(prefers-reduced-motion:no-preference){.flash{animation:fl .9s}@keyframes fl{from{background:rgba(242,179,61,.35)}to{background:transparent}}}
-</style></head><body><div class="wrap">
-<header><div><div class="brand disp">Samrajya</div><div class="sub">Trade and War: Rise of Empires</div></div>
-<div class="pill"><span class="dot" id="dot"></span><span id="round">Connecting</span><span class="timer" id="timer"></span></div></header>
-<main id="app"></main></div>
-<script>
-const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const B=n=>'$'+Number(n).toLocaleString('en-IN',{maximumFractionDigits:1})+'B',U=n=>Number(n).toLocaleString('en-IN'),P=n=>Number(n).toLocaleString('en-IN',{maximumFractionDigits:0});
-const ch=c=>`<span class="${c>=0?'up':'dn'}">${c>=0?'▲':'▼'} ${Math.abs(c*100).toFixed(1)}%</span>`;
-let S=null,tok=localStorage.tok||'',view='';
-const SC=['Military','Economy','Stability','Diplomacy','HDI'];
-async function api(p,o={}){const r=await fetch(p,{method:o.body?'POST':'GET',headers:{'content-type':'application/json',authorization:'Bearer '+tok,'x-admin-pin':sessionStorage.pin||''},body:o.body&&JSON.stringify(o.body)});return r.json()}
-async function load(){S=await api('/api/state');if(S.error&&tok){tok='';localStorage.tok=''}paint()}
-function head(){$('#round').textContent=S.round;$('#dot').className='dot'+(S.open?' on':'');tick()}
-function tick(){if(!S)return;const l=S.timerEnd-(Date.now()-0);const t=$('#timer');if(S.timerEnd>Date.now()){const s=Math.floor((S.timerEnd-Date.now())/1000);t.textContent=String(Math.floor(s/60)).padStart(2,'0')+':'+String(s%60).padStart(2,'0')}else t.textContent=''}
-setInterval(tick,1000);
-function boardRows(n){return S.board.slice(0,n||12).map(t=>`<div class="row"><span class="rk r${t.rank}">${t.rank}</span><span class="n">${t.flag||''} <b>${esc(t.name)}</b> <span class="sub">${esc(t.country)}</span></span><span class="num">${B(t.net)}</span></div>`).join('')}
-function priceRows(){return S.prices.map(p=>`<div class="row"><span class="n"><b>${p.asset}</b></span><span class="num">$${P(p.price)}</span>${ch(p.change)}</div>`).join('')}
-function feedRows(){return S.feed.length?S.feed.map(f=>`<div class="row"><span class="tag ${f.side==='buy'?'good':'bad'}">${f.side==='buy'?'BUY':'SELL'}</span><span class="n">${f.alliance}: ${f.asset}</span><span class="num">${U(f.qty)}</span></div>`).join(''):'<div class="sub">No trades yet.</div>'}
-function paint(){if(!S)return;head();const h=location.hash;
- if(h==='#/display')return display(); if(h==='#/admin')return admin(); if(!tok)return login(); team()}
-function login(){if(view==='login')return;view='login';$('#app').innerHTML=`<div class="card arch center"><div class="flag">👑</div><h2>Enter your court</h2><p class="sub">Use your team name and private code.</p>
-<label style="text-align:left">Team name</label><input id="ln" autocomplete="off" placeholder="Team 1"><label style="text-align:left">Private code</label><input id="lc" inputmode="numeric" autocomplete="off" placeholder="4 digits">
-<div class="msg dn" id="lm"></div><button class="btn" style="width:100%;margin-top:8px" id="lb">Take the throne</button></div>`;
- $('#lb').onclick=async()=>{const r=await api('/api/login',{body:{name:$('#ln').value,code:$('#lc').value}});if(r.token){tok=r.token;localStorage.tok=tok;view='';load()}else $('#lm').textContent=r.error}}
-function team(){const m=S.me;if(!m){tok='';return login()}
- if(view!=='team'){view='team';$('#app').innerHTML=`<div class="grid g2"><div class="grid"><div id="hero" class="card arch"></div><div class="card"><h3>Place an order</h3>
- <div class="seg" style="margin-top:10px"><button class="btn" id="sb">Buy</button><button class="btn ghost" id="ss">Sell</button></div>
- <label>Asset</label><select id="oa">${S.prices.map(p=>`<option>${p.asset}</option>`).join('')}</select><label>Quantity (multiples of 100)</label><input id="oq" type="number" step="100" min="100" value="1000">
- <div class="sub" id="est" style="margin-top:6px"></div><div class="msg" id="om"></div><button class="btn" style="width:100%" id="go">Send order</button></div></div>
- <div class="grid"><div class="card"><h3>Bazaar</h3><div id="mk"></div></div><div class="card"><h3>Your alliance ledger</h3><div class="scroll" id="ol"></div></div></div></div>
- <div class="card" style="margin-top:14px"><h3>Standings</h3><div id="lbd"></div></div>`;
- window.side='buy';const sd=x=>{side=x;$('#sb').className='btn'+(x==='buy'?'':' ghost');$('#ss').className='btn sell'+(x==='sell'?'':' ghost');$('#ss').classList.toggle('ghost',x!=='sell');est()};
- $('#sb').onclick=()=>sd('buy');$('#ss').onclick=()=>sd('sell');$('#oa').onchange=est;$('#oq').oninput=est;
- $('#go').onclick=async()=>{const r=await api('/api/order',{body:{asset:$('#oa').value,side,qty:$('#oq').value}});const o=$('#om');o.className='msg '+(r.status==='ACCEPTED'?'up':'dn');o.textContent=r.status==='ACCEPTED'?`Done: ${r.side} ${U(r.qty)} ${r.asset} for ${B(r.cost)}`:(r.reason||r.error||'Rejected')}}
- const sc=m.scores.map((v,i)=>`<div style="text-align:left;margin-top:8px"><div class="sub" style="display:flex;justify-content:space-between"><span>${SC[i]}</span><b>${v}</b></div><div class="bar"><i style="width:${Math.min(100,v)}%"></i></div></div>`).join('');
- $('#hero').innerHTML=m.country?`<div class="flag">${m.flag}</div><h2>${esc(m.country)}</h2><span class="chip">${esc(m.role)}</span><span class="chip">Alliance ${esc(m.alliance||'pending')}</span>
- <div class="grid s3" style="margin:16px 0 6px"><div class="stat"><b>${B(m.net)}</b><span>Net worth</span></div><div class="stat"><b>${B(m.treasury)}</b><span>Treasury</span></div><div class="stat"><b>${Math.round(m.share*100)}%</b><span>Profit share</span></div></div>${sc}`
- :`<div class="flag">⚜️</div><h2>${esc(m.name)}</h2><p class="sub">Your country will appear here after the auction.</p>`;
- $('#mk').innerHTML=priceRows();
- const al=S.alliances.find(a=>a.id===m.alliance);
- $('#ol').innerHTML=(al?`<div class="sub" style="margin-bottom:6px">Alliance cash <b class="num">${B(al.cash)}</b>. Holdings: ${Object.entries(al.holdings).filter(x=>x[1]>0).map(x=>`${x[0]} ${U(x[1])}`).join(', ')||'none'}</div>`:'')+
- `<table>${(m.orders||[]).slice(0,8).map(o=>`<tr><td>${o.teamName}</td><td>${o.side} ${U(o.qty)} ${o.asset}</td><td><span class="tag ${o.status==='ACCEPTED'?'good':'bad'}">${o.status==='ACCEPTED'?'OK':esc(o.reason)}</span></td></tr>`).join('')||'<tr><td class="sub">No orders yet.</td></tr>'}</table>`;
- $('#lbd').innerHTML=boardRows();est();
- function est(){const p=S.prices.find(x=>x.asset===$('#oa').value);if(p)$('#est').textContent=`Approx. ${B($('#oq').value*p.price/1e9)} at $${P(p.price)} per unit. ${S.open?'':'Market is closed.'}`}}
-function display(){if(view!=='display'){view='display';$('#app').innerHTML=`<div class="grid tv" style="grid-template-columns:1.3fr 1fr"><div class="card"><h2>The Durbar</h2><div id="d1"></div></div><div class="grid"><div class="card"><h2>Bazaar prices</h2><div id="d2"></div></div><div class="card"><h2>Latest trades</h2><div id="d3"></div></div></div></div>
- <div class="grid g3 tv" style="margin-top:14px" id="d4"></div>`}
- $('#d1').innerHTML=boardRows();$('#d2').innerHTML=priceRows();$('#d3').innerHTML=feedRows();
- $('#d4').innerHTML=S.alliances.map(a=>`<div class="card"><h2>${a.id}</h2><div class="stat"><b>${B(a.value)}</b><span>Net worth</span></div><div class="${a.profit>=0?'up':'dn'} num">${a.profit>=0?'▲':'▼'} ${B(Math.abs(a.profit))}</div></div>`).join('')}
-async function admin(){if(!sessionStorage.pin){view='admin';$('#app').innerHTML=`<div class="card center"><h3>Admin PIN</h3><input id="ap" type="password"><button class="btn" style="margin-top:10px;width:100%" id="ab">Enter</button></div>`;
- $('#ab').onclick=()=>{sessionStorage.pin=$('#ap').value;view='';paint()};return}
- const d=await api('/api/admin/teams');if(d.error){sessionStorage.pin='';view='';return admin()}
- view='admin';$('#app').innerHTML=`<div class="grid g2"><div class="card"><h3>Control</h3><label>Round name</label><input id="rn" value="${esc(S.round)}"><label>Timer (minutes, 0 = none)</label><input id="rm" type="number" value="0">
- <div class="seg" style="margin-top:10px"><button class="btn" id="rs">Set round</button><button class="btn ${S.open?'sell':''}" id="mt">${S.open?'Close market':'Open market'}</button></div></div>
- <div class="card"><h3>Price news</h3><label>Asset</label><select id="ea">${S.prices.map(p=>`<option>${p.asset}</option>`).join('')}</select><label>Shock vs base (0.15 = +15%, -0.2 = -20%)</label><input id="es" value="0"><button class="btn" style="margin-top:10px;width:100%" id="eb">Push news</button></div></div>
- <div class="card scroll" style="margin-top:14px"><h3>Teams (share codes privately)</h3><table><tr><th>Name</th><th>Code</th><th>Country</th><th>Alliance</th><th>Bid $B</th><th>Share %</th><th></th></tr>${d.teams.map(t=>`<tr data-id="${t.id}"><td><input value="${esc(t.name)}"></td><td><input value="${esc(t.code)}"></td>
- <td><select><option></option>${d.countries.map(c=>`<option ${c===t.country?'selected':''}>${c}</option>`).join('')}</select></td><td><select>${['','A1','A2','A3','A4'].map(a=>`<option ${a===t.alliance?'selected':''}>${a}</option>`).join('')}</select></td>
- <td><input type="number" value="${t.bid}"></td><td><input type="number" value="${Math.round(t.share*100)}"></td><td><button class="btn">Save</button></td></tr>`).join('')}</table></div>
- <div class="card scroll" style="margin-top:14px"><h3>Order log</h3><table>${d.orders.map(o=>`<tr><td>${esc(o.teamName)}</td><td>${o.side} ${U(o.qty)} ${o.asset}</td><td>${o.status==='ACCEPTED'?B(o.cost):esc(o.reason)}</td></tr>`).join('')}</table></div>`;
- $('#rs').onclick=async()=>{await api('/api/admin/round',{body:{round:$('#rn').value,minutes:+$('#rm').value}})};
- $('#mt').onclick=async()=>{await api('/api/admin/market',{body:{open:!S.open}});view='';paint()};
- $('#eb').onclick=async()=>{await api('/api/admin/event',{body:{asset:$('#ea').value,shock:$('#es').value}})};
- document.querySelectorAll('tr[data-id]').forEach(tr=>tr.querySelector('button').onclick=async()=>{const i=[...tr.querySelectorAll('input,select')].map(x=>x.value);
-  await api('/api/admin/team',{body:{id:+tr.dataset.id,name:i[0],code:i[1],country:i[2],alliance:i[3],bid:+i[4],share:(+i[5])/100}})})}
-window.onhashchange=()=>{view='';paint()};
-const es=new EventSource('/events');es.onmessage=()=>{if(location.hash==='#/admin'&&view==='admin'){load2()}else load()};
-async function load2(){S=await api('/api/state');head()}
-load();
-</script></body></html>
+<link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700&family=Rozha+One&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<div id="shell">
+  <header class="topbar"><a class="brand" href="#/" aria-label="Samrajya home"><span class="brand-mark">✺</span><span><strong>SAMRAJYA</strong><small>RISE OF EMPIRES</small></span></a>
+    <nav aria-label="Main navigation"><a href="#/" data-nav="home">Overview</a><a href="#/market" data-nav="market">The Bazaar</a><a href="#/court" data-nav="court">Your Court</a><a href="#/standings" data-nav="standings">Standings</a><a href="#/guide" data-nav="guide">Game Guide</a></nav>
+    <div class="header-right"><span class="live-status"><i></i><span id="header-status">AWAITING START</span></span><button class="login-button" id="account-button">Team login <span>↗</span></button></div>
+  </header>
+  <div class="mobile-nav"><a href="#/">Overview</a><a href="#/market">Bazaar</a><a href="#/court">Court</a><a href="#/standings">Standings</a><a href="#/guide">Guide</a></div>
+  <div class="roundbar" role="region" aria-label="Current round status"><div><span class="round-label">THE CURRENT CHAPTER</span><span class="round-name" id="round">Connecting…</span></div><div class="round-meta"><span id="market-status">● Market closed</span><span class="round-divider"></span><span id="timer">-- : --</span></div></div>
+  <main id="app"><div class="loading">Entering the empire…</div></main>
+  <footer><div><span class="footer-mark">✺</span><strong>SAMRAJYA</strong><span> · TRADE & WAR</span></div><div>Built for bold moves and bigger alliances.</div><div><a href="#/display">Public display ↗</a><a href="#/admin">Admin ↗</a></div></footer>
+</div>
+<dialog id="login-dialog"><form id="login-form"><button class="close" type="button" aria-label="Close">×</button><div class="eyebrow">YOUR SEAT AT THE TABLE</div><h2>Enter your court.</h2><p>Sign in with the team name and private code given to your leader.</p><label for="login-name">Team name</label><input id="login-name" autocomplete="username" placeholder="e.g. Team 1" required><label for="login-code">Private code</label><input id="login-code" inputmode="numeric" autocomplete="off" placeholder="4-digit code" required><div id="login-error" class="error" role="alert"></div><button class="button primary wide" type="submit">Enter the game <span>↗</span></button></form></dialog>
+<script src="/game-ui.js"></script>
+<script src="/app.js"></script>
+</body></html>
